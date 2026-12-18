@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Identitas - FoodOrder</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="header">
+    <h1>FoodOrder</h1>
+    <form method="post" action="/logout">
+      <span th:text="|${session.nama} (${session.peran})|"></span>
+      <button>Keluar</button>
+    </form>
+  </div>
+  <div class="container">
+    <p th:if="${pesan}" th:text="${pesan}" class="pesan"></p>
+
+    <h2 th:text="${session.peran == 'PENJUAL' ? 'Identitas restoran' : 'Identitas'}">Identitas</h2>
+    <form class="panel baris" th:if="${session.peran == 'PEMBELI'}" method="post" action="/identitas/simpan">
+      <input name="nama" placeholder="Masukkan nama Anda" th:value="${session.tamu != null ? u.nama : ''}" maxlength="100" required>
+      <button>Simpan</button>
+    </form>
+    <p th:if="${session.peran == 'PEMBELI' && u.saldo != null}" th:text="|Saldo: Rp${#numbers.formatDecimal(u.saldo, 0, 'POINT', 0, 'COMMA')}|"></p>
+    <p th:if="${session.peran == 'PEMBELI' && u.pembeli_id != null}" th:text="|ID pembeli: ${u.pembeli_id} (masuk lewat ${u.masuk_lewat})|"></p>
+    <div class="panel" th:if="${session.peran == 'PENJUAL'}">
+      <p><b>Nama restoran:</b> <span th:text="${resto != null ? resto.nama : u.nama}"></span></p>
+      <p><b>Alamat:</b> <span th:text="${resto != null ? resto.alamat : '-'}"></span></p>
+      <p th:if="${resto != null}"><b>Saldo awal:</b> Rp<span th:text="${#numbers.formatDecimal(resto.saldo_awal, 0, 'POINT', 0, 'COMMA')}"></span></p>
+      <p th:if="${resto != null}"><b>Keuntungan:</b> Rp<span th:text="${#numbers.formatDecimal(resto.keuntungan, 0, 'POINT', 0, 'COMMA')}"></span></p>
+      <p th:if="${resto != null}"><b>Total:</b> Rp<span th:text="${#numbers.formatDecimal(resto.total_kas, 0, 'POINT', 0, 'COMMA')}"></span></p>
+    </div>
+
+    <th:block th:if="${session.peran == 'PEMBELI'}">
+      <h2>Restoran</h2>
+      <div class="panel" th:if="${resto != null}">
+        <p><b>Nama:</b> <span th:text="${resto.nama}"></span></p>
+        <p><b>Alamat:</b> <span th:text="${resto.alamat}"></span></p>
+      </div>
+    </th:block>
+
+    <p><a href="/"><button type="button">Lanjut ke menu</button></a></p>
+  </div>
+</body>
+</html>

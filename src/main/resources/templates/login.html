@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Masuk - FoodOrder</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="login panel">
+    <h1>FoodOrder</h1>
+    <p th:if="${pesan}" th:text="${pesan}" class="galat"></p>
+    <form method="post" action="/login">
+      <input type="email" name="email" placeholder="Email" required>
+      <input type="password" name="password" placeholder="Password" required>
+      <button>Masuk</button>
+    </form>
+  </div>
+</body>
+</html>

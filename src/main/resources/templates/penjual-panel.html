@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="isi" id="isiPanel">
+  <div class="panel">
+    <p th:text="|Saldo awal sebelum buka: Rp${#numbers.formatDecimal(saldoAwal, 0, 'POINT', 0, 'COMMA')}|"></p>
+    <p th:text="|Keuntungan restoran: Rp${#numbers.formatDecimal(keuntungan, 0, 'POINT', 0, 'COMMA')}|"></p>
+    <p><b th:text="|Total: Rp${#numbers.formatDecimal(totalKas, 0, 'POINT', 0, 'COMMA')}|"></b></p>
+  </div>
+
+  <h2>Pesanan masuk</h2>
+  <div class="panel">
+    <p th:if="${pesananMasuk.isEmpty()}">Belum ada pesanan.</p>
+    <div class="pesanan" th:each="o : ${pesananMasuk}"
+         th:attr="data-id=${o.id},data-status=${o.status},data-pembeli=${o.pembeli},data-rincian=${o.rincian},data-metode=${o.metode},data-kembalian=${o.kembalian}">
+      <b th:text="|#${o.id} ${o.pembeli}|"></b>
+      <span th:text="|${o.rincian}, Rp${#numbers.formatDecimal(o.total, 0, 'POINT', 0, 'COMMA')}|"></span>
+      <span class="status" th:classappend="${o.status == 'Lunas'} ? 'lunas' : 'menunggu'" th:text="${o.status}"></span>
+      <span class="kecil" th:if="${o.metode != null}"
+            th:text="${o.metode == 'Tunai'} ? |Tunai, kembalian Rp${#numbers.formatDecimal(o.kembalian, 0, 'POINT', 0, 'COMMA')}| : ${o.metode}"></span>
+    </div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FoodOrder</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="header">
+    <h1>FoodOrder</h1>
+    <form method="post" action="/logout">
+      <a href="/identitas" th:text="|${session.nama} (${session.peran})|"></a>
+      <button>Keluar</button>
+    </form>
+  </div>
+  <div class="container">
+    <p th:if="${pesan}" th:text="${pesan}" class="pesan"></p>
+    <p class="panel" th:if="${saldo != null}" th:text="|Saldo Anda: Rp${#numbers.formatDecimal(saldo, 0, 'POINT', 0, 'COMMA')}|"></p>
+    <div id="panelPenjual" th:if="${session.peran == 'PENJUAL'}" th:insert="~{penjual-panel :: isi}"></div>
+
+    <h2>Menu</h2>
+    <p th:if="${daftar.isEmpty()}">Belum ada menu.</p>
+    <div class="grid">
+      <div class="kartu" th:each="m : ${daftar}">
+        <div class="foto">
+          <img th:src="@{'/img/' + ${m.id} + '.jpg'}" alt="" onerror="this.remove()">
+          <span>Foto menu</span>
+        </div>
+        <span class="badge" th:text="${m.kategori}"></span>
+        <b th:text="${m.nama}"></b>
+        <span class="kecil" th:text="${m.detail}"></span>
+        <span class="harga" th:text="|Rp${#numbers.formatDecimal(m.harga, 0, 'POINT', 0, 'COMMA')}|"></span>
+        <span class="kecil" th:text="|Stok ${m.stok}|"></span>
+        <form class="baris" th:if="${session.peran == 'PEMBELI' && m.stok > 0}" method="post" action="/keranjang/tambah">
+          <input type="hidden" name="id" th:value="${m.id}">
+          <input name="jumlah" type="number" min="1" value="1" required>
+          <button>Tambah</button>
+        </form>
+        <th:block th:if="${session.peran == 'PENJUAL'}">
+          <details>
+            <summary>Ubah</summary>
+            <form class="baris" method="post" action="/menu/ubah">
+              <input type="hidden" name="id" th:value="${m.id}">
+              <input name="nama" th:value="${m.nama}" required>
+              <input name="harga" type="number" min="1" th:value="${m.harga}" required>
+              <input name="stok" type="number" min="0" th:value="${m.stok}" required>
+              <button>Simpan</button>
+            </form>
+          </details>
+          <form class="baris" method="post" action="/menu/hapus">
+            <input type="hidden" name="id" th:value="${m.id}">
+            <button class="hapus">Hapus</button>
+          </form>
+        </th:block>
+      </div>
+    </div>
+
+    <th:block th:if="${session.peran == 'PENJUAL'}">
+      <h2>Tambah menu</h2>
+      <form class="panel baris" method="post" action="/menu/tambah">
+        <select name="jenis"><option value="FOOD">Makanan</option><option value="DRINK">Minuman</option></select>
+        <input name="nama" placeholder="Nama" required>
+        <input name="detail" placeholder="Jenis makanan / ukuran" required>
+        <input name="harga" type="number" min="1" placeholder="Harga" required>
+        <input name="stok" type="number" min="0" placeholder="Stok" required>
+        <button>Tambah</button>
+      </form>
+    </th:block>
+
+    <th:block th:if="${session.peran == 'PEMBELI'}">
+      <h2>Keranjang</h2>
+      <div class="panel">
+        <p th:if="${keranjang.isEmpty()}">Belum ada item.</p>
+        <form class="baris" th:each="c : ${keranjang}" method="post" action="/keranjang/buang">
+          <input type="hidden" name="id" th:value="${c.id}">
+          <span th:text="|${c.jumlah}x ${c.nama}, Rp${#numbers.formatDecimal(c.subtotal, 0, 'POINT', 0, 'COMMA')}|"></span>
+          <button class="hapus">Buang</button>
+        </form>
+        <form class="baris" th:if="${!keranjang.isEmpty()}" method="post" action="/pesan">
+          <b class="total" th:text="|Total Rp${#numbers.formatDecimal(total, 0, 'POINT', 0, 'COMMA')}|"></b>
+          <button>Buat pesanan</button>
+        </form>
+      </div>
+
+      <h2>Pembayaran</h2>
+      <div class="panel">
+        <p th:if="${tagihan.isEmpty()}">Belum ada tagihan.</p>
+        <form class="baris" th:each="o : ${tagihan}" method="post" action="/bayar">
+          <span th:text="|${o.rincian}. Total Rp${#numbers.formatDecimal(o.total, 0, 'POINT', 0, 'COMMA')}|"></span>
+          <input type="hidden" name="id" th:value="${o.id}">
+          <select name="metode"><option>Tunai</option><option>QRIS</option></select>
+          <input name="uang" type="number" min="0" placeholder="Nominal dibayar">
+          <button>Bayar</button>
+        </form>
+      </div>
+
+      <h2>Riwayat pesanan</h2>
+      <div class="panel">
+        <p th:if="${riwayat.isEmpty()}">Belum ada pesanan.</p>
+        <p th:each="o : ${riwayat}" th:text="|${o.rincian}, Rp${#numbers.formatDecimal(o.total, 0, 'POINT', 0, 'COMMA')} (Lunas)|"></p>
+      </div>
+    </th:block>
+  </div>
+
+  <div id="kotakToast"></div>
+  <style th:if="${session.peran == 'PENJUAL'}">
+    #kotakToast { position: fixed; top: 16px; right: 16px; z-index: 9; display: flex; flex-direction: column; gap: 8px; max-width: 340px; }
+    .toast { background: #fff; border-left: 5px solid var(--hijau); border-radius: 8px; padding: 10px 14px; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+    .pesanan { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--garis); }
+    .pesanan:last-child { border-bottom: 0; }
+    .status { font-size: 12px; padding: 2px 10px; border-radius: 99px; }
+    .status.menunggu { background: #fff1c7; color: #7a5b00; }
+    .status.lunas { background: #e5f2ea; color: var(--hijau); }
+  </style>
+  <script th:if="${session.peran == 'PENJUAL'}">
+    // Panel kas + pesanan masuk dimuat ulang tiap 3 detik; notifikasi muncul saat ada pesanan baru atau pesanan lunas
+    (function () {
+      var kotak = document.getElementById('panelPenjual');
+      var judulAsli = document.title;
+      var belumDibaca = 0;
+
+      function ambil(wadah) {
+        var hasil = {};
+        wadah.querySelectorAll('.pesanan').forEach(function (el) { hasil[el.dataset.id] = el.dataset; });
+        return hasil;
+      }
+      var dikenal = ambil(kotak);
+
+      function bunyi() {
+        try {
+          var a = new (window.AudioContext || window.webkitAudioContext)();
+          var o = a.createOscillator();
+          o.connect(a.destination);
+          o.frequency.value = 880;
+          o.start();
+          setTimeout(function () { o.stop(); a.close(); }, 180);
+        } catch (e) { /* browser memblokir suara; abaikan */ }
+      }
+
+      function toast(teks) {
+        var el = document.createElement('div');
+        el.className = 'toast';
+        el.textContent = teks;           // textContent: nama pembeli aman dari HTML
+        document.getElementById('kotakToast').appendChild(el);
+        setTimeout(function () { el.remove(); }, 8000);
+        bunyi();
+        if (document.hidden) {
+          belumDibaca += 1;
+          document.title = '(' + belumDibaca + ') Pesanan - ' + judulAsli;
+        }
+      }
+
+      function reset() { belumDibaca = 0; document.title = judulAsli; }
+      window.addEventListener('focus', reset);
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) reset(); });
+
+      function periksa() {
+        fetch('/penjual/panel', { credentials: 'same-origin', cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.text() : ''; })
+          .then(function (html) {
+            var sementara = document.createElement('div');
+            sementara.innerHTML = html;
+            if (!sementara.querySelector('#isiPanel')) return;   // sesi habis / bukan potongan panel
+            var baru = ambil(sementara);
+            Object.keys(baru).forEach(function (id) {
+              var b = baru[id];
+              var lama = dikenal[id];
+              if (!lama) {
+                toast('Pesanan baru #' + id + ' dari ' + b.pembeli + ': ' + b.rincian);
+              } else if (b.status === 'Lunas') {
+                if (lama.status !== 'Lunas') {
+                  toast('Pesanan #' + id + ' dari ' + b.pembeli + ' sudah lunas (' + b.metode + ')');
+                }
+              }
+            });
+            dikenal = baru;
+            kotak.innerHTML = sementara.firstElementChild.innerHTML;
+          })
+          .catch(function () { /* server sedang tidak terjangkau; coba lagi 3 detik lagi */ });
+      }
+      setInterval(periksa, 3000);
+    })();
+  </script>
+</body>
+</html>
