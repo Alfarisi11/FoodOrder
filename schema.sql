@@ -33,6 +33,8 @@ CREATE TABLE menu_items (
   jenis ENUM('FOOD','DRINK') NOT NULL,
   detail VARCHAR(100),
   aktif BOOLEAN DEFAULT TRUE,
+  gambar MEDIUMBLOB NULL,
+  gambar_tipe VARCHAR(50) NULL,
   FOREIGN KEY (restaurant_id) REFERENCES restaurants(id),
   FOREIGN KEY (category_id) REFERENCES categories(id));
 
