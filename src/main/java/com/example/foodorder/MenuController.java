@@ -1,12 +1,20 @@
 package com.example.foodorder;
 
 import jakarta.servlet.http.HttpSession;
+import java.io.IOException;
+import java.util.concurrent.TimeUnit;
+import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
 
 @Controller
 public class MenuController {
@@ -61,25 +69,55 @@ public class MenuController {
 
     @PostMapping("/menu/tambah")
     public String tambah(HttpSession session, @RequestParam String jenis, @RequestParam String nama,
-                         @RequestParam String detail, @RequestParam double harga, @RequestParam int stok) {
+                         @RequestParam String detail, @RequestParam double harga, @RequestParam int stok,
+                         @RequestParam(required = false) MultipartFile gambar) throws IOException {
         if (bukanPenjual(session) || tidakValid(nama, harga, stok)) return "redirect:/";
         boolean minum = jenis.equals("DRINK");
         MenuItem item = minum ? new Drink("baru", nama.trim(), harga, stok, detail)
                               : new Food("baru", nama.trim(), harga, stok, detail);
+        byte[] foto = bacaGambar(gambar);
         penjual().tambahMenu(item);
-        db.update("INSERT INTO menu_items (category_id, nama, harga, stok, jenis, detail) "
-                + "VALUES ((SELECT id FROM categories WHERE nama = ? LIMIT 1), ?, ?, ?, ?, ?)",
+        db.update("INSERT INTO menu_items (category_id, nama, harga, stok, jenis, detail, gambar, gambar_tipe) "
+                + "VALUES ((SELECT id FROM categories WHERE nama = ? LIMIT 1), ?, ?, ?, ?, ?, ?, ?)",
                   minum ? "Minuman" : "Makanan", item.nama, item.harga, item.stok,
-                  minum ? "DRINK" : "FOOD", item.detail());
+                  minum ? "DRINK" : "FOOD", item.detail(), foto, foto == null ? null : gambar.getContentType());
         return "redirect:/";
     }
 
     @PostMapping("/menu/ubah")
     public String ubah(HttpSession session, @RequestParam int id, @RequestParam String nama,
-                       @RequestParam double harga, @RequestParam int stok) {
+                       @RequestParam double harga, @RequestParam int stok,
+                       @RequestParam(required = false) MultipartFile gambar) throws IOException {
         if (bukanPenjual(session) || tidakValid(nama, harga, stok)) return "redirect:/";
+        byte[] foto = bacaGambar(gambar);
         db.update("UPDATE menu_items SET nama = ?, harga = ?, stok = ? WHERE id = ?", nama.trim(), harga, stok, id);
+        if (foto != null)
+            db.update("UPDATE menu_items SET gambar = ?, gambar_tipe = ? WHERE id = ?", foto, gambar.getContentType(), id);
         return "redirect:/";
+    }
+
+    @GetMapping("/gambar/{id}")
+    public ResponseEntity<byte[]> gambar(@PathVariable int id) {
+        var hasil = db.queryForList("SELECT gambar, gambar_tipe FROM menu_items WHERE id = ?", id);
+        if (hasil.isEmpty() || hasil.get(0).get("gambar") == null) return ResponseEntity.notFound().build();
+        return ResponseEntity.ok()
+            .contentType(MediaType.parseMediaType((String) hasil.get(0).get("gambar_tipe")))
+            .cacheControl(CacheControl.maxAge(60, TimeUnit.SECONDS))
+            .body((byte[]) hasil.get(0).get("gambar"));
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public String gagal(IllegalArgumentException e, HttpSession session) {
+        session.setAttribute("pesan", e.getMessage());
+        return "redirect:/";
+    }
+
+    private byte[] bacaGambar(MultipartFile f) throws IOException {
+        if (f == null || f.isEmpty()) return null;
+        String tipe = String.valueOf(f.getContentType());
+        if (!(tipe.equals("image/jpeg") || tipe.equals("image/png") || tipe.equals("image/webp")) || f.getSize() > 2_000_000)
+            throw new IllegalArgumentException("Gambar harus JPG, PNG, atau WebP dengan ukuran maksimal 2 MB");
+        return f.getBytes();
     }
 
     @PostMapping("/menu/hapus")

@@ -24,7 +24,8 @@
     <div class="grid">
       <div class="kartu" th:each="m : ${daftar}">
         <div class="foto">
-          <img th:src="@{'/img/' + ${m.id} + '.jpg'}" alt="" onerror="this.remove()">
+          <img th:src="@{'/gambar/' + ${m.id}}" th:data-id="${m.id}" alt=""
+               onerror="if(!this.dataset.t){this.dataset.t=1;this.src='/img/'+this.dataset.id+'.jpg'}else{this.remove()}">
           <span>Foto menu</span>
         </div>
         <span class="badge" th:text="${m.kategori}"></span>
@@ -40,11 +41,12 @@
         <th:block th:if="${session.peran == 'PENJUAL'}">
           <details>
             <summary>Ubah</summary>
-            <form class="baris" method="post" action="/menu/ubah">
+            <form class="baris" method="post" action="/menu/ubah" enctype="multipart/form-data">
               <input type="hidden" name="id" th:value="${m.id}">
               <input name="nama" th:value="${m.nama}" required>
               <input name="harga" type="number" min="1" th:value="${m.harga}" required>
               <input name="stok" type="number" min="0" th:value="${m.stok}" required>
+              <input name="gambar" type="file" accept="image/jpeg,image/png,image/webp">
               <button>Simpan</button>
             </form>
           </details>
@@ -58,12 +60,13 @@
 
     <th:block th:if="${session.peran == 'PENJUAL'}">
       <h2>Tambah menu</h2>
-      <form class="panel baris" method="post" action="/menu/tambah">
+      <form class="panel baris" method="post" action="/menu/tambah" enctype="multipart/form-data">
         <select name="jenis"><option value="FOOD">Makanan</option><option value="DRINK">Minuman</option></select>
         <input name="nama" placeholder="Nama" required>
         <input name="detail" placeholder="Jenis makanan / ukuran" required>
         <input name="harga" type="number" min="1" placeholder="Harga" required>
         <input name="stok" type="number" min="0" placeholder="Stok" required>
+        <input name="gambar" type="file" accept="image/jpeg,image/png,image/webp">
         <button>Tambah</button>
       </form>
     </th:block>

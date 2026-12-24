@@ -27,6 +27,16 @@ public class AuthController implements CommandLineRunner {
     // Membuat akun demo sekali saja saat aplikasi dijalankan
     @Override
     public void run(String... args) throws GeneralSecurityException {
+        // Tambah kolom gambar menu kalau belum ada (butuh izin ALTER; di Railway otomatis berhasil)
+        Integer ada = db.queryForObject("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() "
+            + "AND TABLE_NAME = 'menu_items' AND COLUMN_NAME = 'gambar'", Integer.class);
+        if (ada != null && ada == 0) {
+            try {
+                db.execute("ALTER TABLE menu_items ADD gambar MEDIUMBLOB NULL, ADD gambar_tipe VARCHAR(50) NULL");
+            } catch (Exception e) {
+                System.out.println("Jalankan manual: ALTER TABLE menu_items ADD gambar MEDIUMBLOB NULL, ADD gambar_tipe VARCHAR(50) NULL");
+            }
+        }
         String sql = "INSERT IGNORE INTO users (nama, email, password_hash, peran) VALUES (?, ?, ?, ?)";
         String sandi = System.getenv().getOrDefault("DEMO_PASSWORD", "123");   // di server, isi DEMO_PASSWORD
         db.update(sql, "Pembeli", "pembeli@mail.com", buatHash(sandi), "PEMBELI");
